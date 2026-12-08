@@ -13,10 +13,14 @@ if($LASTEXITCODE){throw 'Relay trust, network or worker pairing failed; no insta
 [IO.Directory]::CreateDirectory($root)|Out-Null
 & icacls.exe $root '/inheritance:r' '/grant:r' '*S-1-5-32-544:(OI)(CI)(F)' '*S-1-5-18:(OI)(CI)(F)' '*S-1-5-19:(OI)(CI)(RX)' | Out-Null
 if($LASTEXITCODE){throw 'Could not protect the worker folder. No task created.'}
-foreach($file in @('node.exe','vweb.cjs')){Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination (Join-Path $root $file)}
+$updates=Join-Path $root 'updates'
+[IO.Directory]::CreateDirectory($updates)|Out-Null
+& icacls.exe $updates '/grant:r' '*S-1-5-19:(OI)(CI)(M)' | Out-Null
+if($LASTEXITCODE){throw 'Could not authorize the restricted update cache.'}
+foreach($file in @('node.exe','vweb.cjs','worker-launcher.cjs')){Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination (Join-Path $root $file)}
 Copy-Item -LiteralPath $Config -Destination (Join-Path $root 'worker.json')
 $service=([Security.Principal.SecurityIdentifier]'S-1-5-19').Translate([Security.Principal.NTAccount]).Value
-$action=New-ScheduledTaskAction -Execute (Join-Path $root 'node.exe') -Argument ('"'+(Join-Path $root 'vweb.cjs')+'" worker "'+(Join-Path $root 'worker.json')+'"') -WorkingDirectory $root
+$action=New-ScheduledTaskAction -Execute (Join-Path $root 'node.exe') -Argument ('"'+(Join-Path $root 'worker-launcher.cjs')+'" "'+(Join-Path $root 'worker.json')+'"') -WorkingDirectory $root
 $trigger=New-ScheduledTaskTrigger -AtStartup
 $principal=New-ScheduledTaskPrincipal -UserId $service -LogonType ServiceAccount -RunLevel Limited
 $settings=New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable

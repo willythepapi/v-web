@@ -6,3 +6,5 @@ qa-state/
 node.exe
 *.zip
 *.sha256
+signing-private/
+worker-update.json

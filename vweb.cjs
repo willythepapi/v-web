@@ -89,7 +89,7 @@ function cap(){const cores=os.availableParallelism(),free=Math.floor(os.freemem(
 function idle(prev,next){let busy=0,total=0;for(let i=0;i<next.length;i++){for(const k of Object.keys(next[i])){const d=Math.max(0,next[i][k]-(prev[i]?.[k]||0));total+=d;if(k!=='idle')busy+=d;}}return !total||busy/total<0.45;}
 function work(j){object(j,['id','kind','data','lease']);if(j.kind==='probe'){let b=Buffer.alloc(8192);for(let i=0;i<512;i++)b=crypto.createHash('sha256').update(b).digest();return b.toString('hex');}
   const data=decode(j.data);if(j.kind==='gzip')return zlib.gzipSync(data,{level:3}).toString('base64');if(j.kind==='sha256')return hash(data);deny('Unsupported job');}
-async function worker(c){let last=cap(),wait=2500;os.setPriority(0,os.constants.priority.PRIORITY_LOW);while(true){await delay(wait);try{const a=cap(),ready=a.free>=Math.max(384,a.total*0.08)&&idle(last.loads,a.loads);last=a;
+async function worker(c,signal){let last=cap(),wait=2500;os.setPriority(0,os.constants.priority.PRIORITY_LOW);while(!signal?.aborted){await delay(wait);if(signal?.aborted)return;try{const a=cap(),ready=a.free>=Math.max(384,a.total*0.08)&&idle(last.loads,a.loads);last=a;
   const j=await request(c,'/worker/poll',{ready,cores:a.cores,memoryMiB:a.free,rssMiB:Math.round(process.memoryUsage.rss()/1048576)});if(j.id){const start=process.cpuUsage(),output=work(j),d=process.cpuUsage(start);await request(c,'/worker/result',{id:j.id,lease:j.lease,output,cpuMs:(d.user+d.system)/1000});}wait=2500;
   }catch{wait=Math.min(wait*2,30000);}}}
 async function run(){
@@ -109,5 +109,5 @@ async function run(){
  const parts=await Promise.all(jobs.map(async(j,i)=>{for(let a=0;a<90;a++){const r=await request(c,'/admin/result',{id:j.id,consume:true});if(r.done){console.log('Part '+(i+1)+' : '+(r.worker||'worker'));return cmd==='gzip'?decode(r.output,CHUNK+256):r.output;}await delay(2000);}deny('No available worker or time limit exceeded');}));
  if(cmd==='gzip')fs.writeFileSync(two,Buffer.concat(parts),{flag:'wx'});else console.log('Probe completed: '+parts[0]);
 }
-module.exports={makeServer,request,work,hash,delay};
+module.exports={makeServer,request,work,hash,delay,worker};
 if(require.main===module)run().catch(e=>{console.error(e.message);process.exitCode=1;});

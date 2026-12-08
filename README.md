@@ -27,3 +27,9 @@ Gzip: 8 MiB'ye kadar yerel veri; her parça bağımsız sıkıştırılır, sonu
 ```powershell
 .\node.exe .\vweb.cjs gzip .\controller.json .\ornek.bin .\ornek.bin.gz
 ```
+
+## Automatic worker updates (0.1.1 and later)
+
+The installed launcher checks the project's latest stable GitHub release about every 15 minutes. It accepts only the Ed25519-signed worker module and ignores old versions. If the network or signature check fails, the current worker keeps running. An in-flight job is allowed to finish before the code switch. This does not auto-update the portable controller, the relay, Node.js, or the Windows startup registration. An older 0.1.0 worker requires one manual replacement. Do not copy the administrator controller configuration to a worker.
+
+İşçi güncellemeleri imzalı ve otomatik. Ana panel, relay ve Node.js çalışma zamanı bu yolla güncellenmez. Bir iş devam ediyorsa kod geçişi işi kesmez.
