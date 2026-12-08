@@ -1,0 +1,8 @@
+relay-private/
+controller.json
+worker*.json
+qa-state/
+*.pfx
+node.exe
+*.zip
+*.sha256
